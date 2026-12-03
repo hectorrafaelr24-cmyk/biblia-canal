@@ -93,6 +93,31 @@ no text, no watermark
 - Flux sí da ángulos distintos (de espaldas, con el celular) cuando la referencia es la imagen original y no una hoja maestra de frente.
 - Con las variantes, Flux mueve un poco la cara completa. El parche de la boca va **chico** (elipse de unos 100×60 px) para que no se note una doble línea de mandíbula.
 
+## 4b. Estudio de un video real del género (14 min, 24 fps, 3 de diciembre de 2026)
+Medido con ffmpeg, sin copiar nada del video.
+- **Formato:** la animación es **horizontal 16:9** puesta en medio de un video vertical, con barras negras. Arriba va el título del canal y no hay subtítulos sobre el dibujo. Por eso conviene generar las imágenes en **1344×752**.
+- **Ritmo:**
+  - Una toma dura en promedio **2.75 s** (la mitad está entre 1.5 y 4 s).
+  - Las escenas tranquilas duran 3–4 s. En peleas o revelaciones los cortes van de **0.5 a 1.5 s**.
+  - En 14 minutos hay unos 200 cambios de toma.
+- **Movimiento:**
+  - Solo el 18% de los cuadros es idéntico al anterior. El 53% tiene cambios leves (la cámara se mueve un poco, respiración) y el 24% tiene movimiento real.
+  - **Nunca se queda congelado.**
+  - Animan "en 2s y 3s": cada dibujo se mantiene 2–3 cuadros.
+- **Técnicas que se repiten:**
+  1. **Boca con 3 o 4 formas** (cerrada, entreabierta, abierta, dientes) que cambian cada 2–3 cuadros. No es solo abrir y cerrar.
+  2. **Gestos por cambio de pose:** levanta la mano, ladea la cabeza. La cabeza se mueve un poco mientras habla.
+  3. **Toma por encima del hombro:** el que escucha queda de espaldas, oscuro y en primer plano.
+  4. **Close-up extremo de la boca o de los ojos** en los momentos fuertes.
+  5. **Líneas de velocidad diagonales** y fondo de color plano (rojo para enojo o shock) en las reacciones.
+  6. **Toma de inserto** de un objeto: el celular con el chat, una carta.
+  7. Fondos 3D desenfocados y personajes en 2D plano.
+- **Cómo lo imitamos:** `pruebas/2026-12-03_imitacion_10s.mp4`, código en `pruebas/Historia4.jsx`.
+  - 6 tomas: hablando, gesto, celular, shock con fondo rojo, boca en close-up extremo y enojo con fondo azul.
+  - La boca alterna m1/m2/m3 (variantes de la imagen completa, cada 3–4 cuadros).
+  - Las variantes mueven un poco la cara y se ve como si la cabeza se moviera al hablar, igual que en el género. Para formato horizontal esto funciona mejor que los parches.
+- **Pendiente:** transcribir el audio (no hay Whisper instalado) para estudiar cómo cuentan la historia.
+
 ## 5. Reglas aprendidas
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
