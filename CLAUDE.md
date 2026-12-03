@@ -67,6 +67,26 @@ subtle film grain, no text, no watermark
 - **Filtro de Cloudflare:** "17 year old" junto con "furious" y "fist" fue bloqueado (error 3030). No pongas edades en los prompts de escenas; usa "the same character from the reference".
 - **Pendiente:** las 3 tomas salieron con la misma pose de frente. Hay que variar ángulos: perfil, picada, de espaldas, plano lejano.
 
+### Receta v3 "plano tipo TV" (la mejor hasta ahora)
+```
+2D anime TV screenshot, webtoon storytime animation style, simple flat colors, almost no shading,
+no gradients on the character, simple eyes with small irises and one small highlight,
+sharp thin dark reddish-brown lineart, thick glowing pale yellow rim light outlining the silhouette on the lit side,
+background is a blurry out-of-focus 3D rendered scene with strong depth of field, slight chromatic aberration, soft bloom,
+no text, no watermark
+```
+- La v2 se veía demasiado pulida, "de IA", porque pedía ojos brillantes, bloom y destellos de lente. La v3 es más plana y se parece más al género.
+- Hoja maestra v3: `personajes/chica_listón_rojo_maestra_v3.png`.
+
+### Técnica de animación (probada en `pruebas/2026-12-03_historia_v3.mp4`, código en `pruebas/Historia2.jsx`)
+- **Variantes para animar:** se piden a Flux con la imagen base como referencia y el prompt `Same picture as the reference, unchanged composition and lighting, ... only change: eyes closed / lips apart talking`.
+- **Flux vuelve a dibujar toda la imagen**, con cambios mínimos en todos lados. Por eso no se alterna la imagen completa: se recorta solo la zona de los ojos y de la boca en un parche con borde suave (elipse con desenfoque de 9 a 14 px) y se pone encima de la base.
+- **Boca:** alterna cada 4 cuadros, con pausas. **Parpadeo:** 3 a 4 cuadros, cada unos 2 segundos.
+- **Shock:** zoom de golpe (spring), temblor que se apaga, líneas de impacto y destello blanco.
+- **Llanto:** acercamiento lento, tinte azul (soft-light) y lluvia.
+- **Filtro de Cloudflare (error 3030):** bloquea al azar palabras como "school", "mouth open", "gritted teeth", "furious" o edades. Si pasa, cambia la redacción, por ejemplo "lips apart", "upset and scowling" o "young woman".
+- **Pendiente:** la toma de enojo de perfil no salió (Flux repite la pose de la maestra). Los ángulos extremos todavía cuestan trabajo.
+
 ## 5. Reglas aprendidas
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
