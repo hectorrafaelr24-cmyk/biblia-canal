@@ -1,0 +1,371 @@
+{
+  "name": "Fábrica TikTok - Generación con Respaldo (Gemini → Groq → Ollama)",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "name": "Inicio (desde Fábrica TikTok)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "id": "a1",
+      "notes": "Se dispara automáticamente cuando el workflow principal de la Fábrica TikTok lo llama con 'Execute Workflow'. Puede recibir {tema}.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "prompt",
+              "type": "string",
+              "value": "=Eres el guionista de una fábrica de videos TikTok virales. Tema/nicho: {{ $json.tema || 'curiosidades' }}. Genera UN video corto (30-60 s) en español.\nResponde SOLO con un objeto JSON válido (sin markdown, sin texto extra) con EXACTAMENTE esta estructura:\n{\"video_id\":\"string único\",\"guion\":{\"hook_visual\":\"string\",\"hook_audio\":\"string\",\"beats\":[{\"t\":\"0-3s\",\"texto\":\"string\",\"visual\":\"string\"}],\"cta_final\":\"string\"},\"prompts_imagenes\":[\"string\"],\"metadata\":{\"titulo\":\"string\",\"descripcion\":\"string\",\"hashtags\":[\"#string\"],\"cta_link\":\"string\",\"duracion_estimada_seg\":45,\"nichos_relacionados\":[\"string\"]}}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "name": "Prompt Maestro",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "id": "a2",
+      "notes": "Prompt Maestro único: lo usan Gemini, Groq y Ollama para que los 3 devuelvan el mismo JSON estricto.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents:[{ role:'user', parts:[{ text: $('Prompt Maestro').first().json.prompt }] }], generationConfig:{ responseMimeType:'application/json', temperature:0.9 } }) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "<TU_API_KEY_GEMINI>"
+            }
+          ]
+        }
+      },
+      "name": "Gemini Genera Lote 5",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "id": "47656d696e692047656e657261204c6f",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "notes": "Motor principal (gratis): Gemini 2.5 Flash en modo JSON. Continue On Fail activo para que un error/cuota agotada no detenga el flujo y pase al If.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "¿Gemini Falló?",
+              "leftValue": "={{ $json.candidates?.[0]?.content?.parts?.[0]?.text ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "¿Gemini Falló?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "id": "c2bf47656d696e692046616c6cc3b33f",
+      "notes": "isEmpty sobre candidates[0].content.parts[0].text. TRUE (vacío/error) → Groq. FALSE (ok) → Unir Respuestas.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model:'llama-3.3-70b-versatile', response_format:{ type:'json_object' }, temperature:0.9, messages:[{ role:'user', content: $('Prompt Maestro').first().json.prompt }] }) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <TU_API_KEY_GROQ>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "name": "Groq Respaldo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        180
+      ],
+      "id": "47726f712052657370616c646f",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "notes": "Respaldo 1 (free tier): Groq llama-3.3-70b-versatile, json_object, mismo Prompt Maestro. Continue On Fail activo.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "¿Groq Falló?",
+              "leftValue": "={{ $json.choices?.[0]?.message?.content ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "¿Groq Falló?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        180
+      ],
+      "id": "c2bf47726f712046616c6cc3b33f",
+      "notes": "isEmpty sobre choices[0].message.content. TRUE → Ollama local. FALSE → Unir Respuestas.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:11434/v1/chat/completions",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model:'llama3.2', stream:false, response_format:{ type:'json_object' }, messages:[{ role:'user', content: $('Prompt Maestro').first().json.prompt }] }) }}",
+        "options": {
+          "timeout": 120000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        }
+      },
+      "name": "Ollama Local",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        60
+      ],
+      "id": "4f6c6c616d61204c6f63616c",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "notes": "Respaldo final, 100% local y gratis: Ollama (endpoint compatible OpenAI) con llama3.2 y mismo Prompt Maestro. Continue On Fail activo.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "name": "Unir Respuestas",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1540,
+        300
+      ],
+      "id": "a8",
+      "notes": "Merge (append): recibe la única salida válida (Gemini=entrada 1, Groq=2, Ollama=3) y la pasa al siguiente paso.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normaliza la respuesta de cualquier proveedor y valida el JSON estricto\nconst out = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const text = j.candidates?.[0]?.content?.parts?.[0]?.text ?? j.choices?.[0]?.message?.content ?? '';\n  if (!text) continue;\n  const fuente = j.candidates ? 'gemini' : (j.model?.includes('llama3.2') ? 'ollama' : 'groq');\n  let v;\n  try { v = JSON.parse(text.replace(/^```(json)?\\s*|\\s*```$/g, '')); } catch (e) { throw new Error(`JSON inválido de ${fuente}: ${e.message}`); }\n  const faltan = ['video_id','guion','prompts_imagenes','metadata'].filter(k => !(k in v))\n    .concat(['hook_visual','hook_audio','beats','cta_final'].filter(k => !(k in (v.guion || {}))).map(k => 'guion.' + k))\n    .concat(['titulo','descripcion','hashtags','cta_link','duracion_estimada_seg','nichos_relacionados'].filter(k => !(k in (v.metadata || {}))).map(k => 'metadata.' + k));\n  if (faltan.length) throw new Error(`Faltan campos (${fuente}): ${faltan.join(', ')}`);\n  if (!Array.isArray(v.guion.beats) || !Array.isArray(v.prompts_imagenes)) throw new Error(`beats/prompts_imagenes no son arrays (${fuente})`);\n  v.video_id = String(v.video_id || `vid_${Date.now()}`);\n  out.push({ json: { video_id: v.video_id, guion: v.guion, prompts_imagenes: v.prompts_imagenes, metadata: v.metadata, _fuente: fuente } });\n}\nif (!out.length) throw new Error('Gemini, Groq y Ollama fallaron: ninguna respuesta válida');\nreturn out;"
+      },
+      "name": "Validar JSON Final",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "id": "a9",
+      "notes": "Extrae el texto del proveedor que respondió, parsea y valida la estructura estricta. Si los 3 fallan, lanza error (activa tu Error Workflow).",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "Inicio (desde Fábrica TikTok)": {
+      "main": [
+        [
+          {
+            "node": "Prompt Maestro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt Maestro": {
+      "main": [
+        [
+          {
+            "node": "Gemini Genera Lote 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Genera Lote 5": {
+      "main": [
+        [
+          {
+            "node": "¿Gemini Falló?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Gemini Falló?": {
+      "main": [
+        [
+          {
+            "node": "Groq Respaldo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unir Respuestas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Respaldo": {
+      "main": [
+        [
+          {
+            "node": "¿Groq Falló?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Groq Falló?": {
+      "main": [
+        [
+          {
+            "node": "Ollama Local",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unir Respuestas",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Ollama Local": {
+      "main": [
+        [
+          {
+            "node": "Unir Respuestas",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Unir Respuestas": {
+      "main": [
+        [
+          {
+            "node": "Validar JSON Final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

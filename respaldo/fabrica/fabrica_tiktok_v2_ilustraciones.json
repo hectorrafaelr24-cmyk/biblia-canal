@@ -1,0 +1,707 @@
+{
+  "name": "Fábrica TikTok - Generación con Respaldo (Gemini → Groq → Ollama)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        464
+      ],
+      "id": "d588e84a-ee9a-4698-b6e1-5ee57767b2e7"
+    },
+    {
+      "parameters": {},
+      "name": "Ejecutar a mano",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        656
+      ],
+      "id": "53472413-c2d8-4851-befc-f7d106480f87"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ======== PROMPT MAESTRO: ESCRIBE AQUÍ LO QUE QUIERES ========\n// TEMA: lo que pides. Ej: 'personas cruzando la calle', 'datos raros del espacio'. Déjalo '' para temas libres del nicho.\nconst TEMA      = '';\nconst NICHO     = 'curiosidades y datos sorprendentes';   // el estilo general del canal\nconst PUBLICO   = 'jóvenes de 16 a 30 años en Latinoamérica';\nconst TONO      = 'directo, intrigante, casual (habla como amigo, no como maestro)';\nconst N_VIDEOS  = 5;   // videos por lote\nconst SEGUNDOS  = 20;  // duración objetivo\n// Estilo de TODAS las ilustraciones (cámbialo aquí y cambia el look del canal)\nconst ESTILO_IMAGEN = 'colorful 3D cartoon illustration, Pixar-like, soft studio lighting, vibrant saturated colors, simple clean background, centered subject, no text, no letters, no watermark';\n// ===============================================================\nconst PALABRAS = Math.round(SEGUNDOS * 2.5); // ~2.5 palabras/seg con Kokoro\n\nconst prompt = `Eres guionista experto en TikTok con videos virales en el nicho: ${NICHO}.\nPúblico: ${PUBLICO}. Tono: ${TONO}. Idioma: español neutro latino.\n\n${TEMA ? `TEMA OBLIGATORIO: \"${TEMA}\". Escribe ${N_VIDEOS} guiones DISTINTOS sobre este tema (un ángulo o dato diferente en cada uno)` : `Escribe ${N_VIDEOS} guiones DISTINTOS (temas diferentes entre sí)`} de ${SEGUNDOS} segundos.\n\nREGLAS DE GUION:\n- Total por video: entre ${PALABRAS - 8} y ${PALABRAS} palabras narradas. NUNCA más.\n- 5 o 6 beats por video, cada beat de 6 a 12 palabras.\n- Beat 1 = GANCHO: una afirmación o pregunta que genere curiosidad inmediata. Prohibido empezar con \"Hola\", \"¿Sabías que\", \"En este video\".\n- Beats intermedios: un dato concreto por beat, con números o detalles específicos. Nada de relleno.\n- Último beat: remate sorprendente o giro + llamado corto (ej: \"Sígueme para la parte 2\").\n- Solo datos reales y verificables. Si no estás seguro de un dato, no lo uses.\n- Escribe los números con letra si son cortos (ej: \"tres\") para que la voz los lea bien.\n\nREGLAS DE VISUALES (muy importante, se buscan en un banco de videos de stock):\n- \"visual_query\": 1 a 3 palabras EN INGLÉS de algo CONCRETO Y FILMABLE que se vea en pantalla.\n  Bien: \"octopus\", \"city night\", \"stock market screen\", \"brain scan\". Mal: \"curiosity\", \"fact\", \"amazing\".\n- \"fallback_query\": 1-2 palabras en inglés, genérico del tema del video, por si no hay resultado.\n- \"image_prompt\": descripción EN INGLÉS de 12 a 25 palabras de UNA ilustración que muestre lo que dice el beat: sujeto concreto + acción + lugar. Usa el mismo personaje u objeto principal en todo el video cuando aplique. Nada de texto, letras ni números dentro de la imagen.\n\nResponde SOLO con JSON con este esquema exacto:\n{\"videos\":[{\"title\":\"string corto\",\"caption\":\"descripción para TikTok con 1 pregunta para comentarios\",\"hashtags\":[\"#tag\",...máx 5],\"fallback_query\":\"string\",\"beats\":[{\"text\":\"string\",\"visual_query\":\"string\",\"image_prompt\":\"string\",\"emphasis_words\":[\"1 o 2 palabras clave del texto\"],\"zoom_punch\":true}]}]}`;\n\nreturn [{ json: { prompt, max_words: PALABRAS, image_style: ESTILO_IMAGEN, batch_id: new Date().toISOString().replace(/[:.]/g, '-') } }];"
+      },
+      "name": "Prompt Maestro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        272
+      ],
+      "id": "c3fbe942-e914-44f6-9761-63b2fd26c503"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=<TU_API_KEY>",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ role: 'user', parts: [{ text: $json.prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: {\"type\":\"OBJECT\",\"properties\":{\"videos\":{\"type\":\"ARRAY\",\"items\":{\"type\":\"OBJECT\",\"properties\":{\"title\":{\"type\":\"STRING\"},\"caption\":{\"type\":\"STRING\"},\"hashtags\":{\"type\":\"ARRAY\",\"items\":{\"type\":\"STRING\"} },\"fallback_query\":{\"type\":\"STRING\"},\"beats\":{\"type\":\"ARRAY\",\"items\":{\"type\":\"OBJECT\",\"properties\":{\"text\":{\"type\":\"STRING\"},\"visual_query\":{\"type\":\"STRING\"},\"image_prompt\":{\"type\":\"STRING\"},\"emphasis_words\":{\"type\":\"ARRAY\",\"items\":{\"type\":\"STRING\"} },\"zoom_punch\":{\"type\":\"BOOLEAN\"} },\"required\":[\"text\",\"visual_query\",\"image_prompt\",\"emphasis_words\",\"zoom_punch\"],\"propertyOrdering\":[\"text\",\"visual_query\",\"image_prompt\",\"emphasis_words\",\"zoom_punch\"]} } },\"required\":[\"title\",\"caption\",\"hashtags\",\"fallback_query\",\"beats\"],\"propertyOrdering\":[\"title\",\"caption\",\"hashtags\",\"fallback_query\",\"beats\"]} } },\"required\":[\"videos\"],\"propertyOrdering\":[\"videos\"]}, temperature: 0.9, maxOutputTokens: 8192 } }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Gemini Genera Lote 5",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        176
+      ],
+      "id": "57bb70fe-ceb3-4c74-a27d-e53b2c9d1a95",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrae y valida el JSON de Gemini; recorta si se pasó de largo\nconst res = $input.first().json;\nconst text = res?.candidates?.[0]?.content?.parts?.[0]?.text;\nif (!text) throw new Error('Gemini no devolvió texto. finishReason=' + (res?.candidates?.[0]?.finishReason ?? 'N/A'));\nlet data;\ntry { data = JSON.parse(text.replace(/^```json\\s*|```\\s*$/g, '').trim()); }\ncatch (e) { throw new Error('JSON inválido de Gemini: ' + e.message + '\\n' + text.slice(0, 500)); }\nif (!Array.isArray(data.videos) || !data.videos.length) throw new Error('El JSON no tiene \"videos\"');\n\nconst { batch_id, max_words } = $('Prompt Maestro').first().json;\nfor (const v of data.videos) {\n  let total = 0;\n  v.beats = (v.beats || []).filter(b => b?.text).filter(b => {\n    total += b.text.split(/\\s+/).length;\n    return total <= max_words + 6; // tolerancia pequeña\n  });\n  for (const b of v.beats) b.fallback_query = v.fallback_query || b.visual_query;\n}\nreturn [{ json: { batch_id, ...data } }];"
+      },
+      "name": "Parse Guion",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        880
+      ],
+      "id": "77bf66a4-281b-44bc-a2d8-49f4fbdfb2a2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un item por beat (para TTS + búsqueda de B-roll)\nconst { batch_id, videos } = $input.first().json;\nconst out = [];\nvideos.forEach((v, vi) => {\n  v.beats.forEach((b, bi) => {\n    out.push({ json: {\n      batch_id, video_index: vi, beat_index: bi,\n      beat_key: `${batch_id}_v${vi}_b${bi}`,\n      ...b,\n    }});\n  });\n});\nreturn out;"
+      },
+      "name": "Split Beats",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        880
+      ],
+      "id": "1e233ecd-8f1d-43ef-8c5c-ec2206461c13"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.KOKORO_URL || 'http://kokoro:8880/v1/audio/speech' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'kokoro', input: $json.text, text: $json.text, voice: $env.KOKORO_VOICE || 'ef_dora', speed: 1.1, response_format: 'wav' }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "audio"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "name": "Kokoro TTS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        432,
+        880
+      ],
+      "id": "b2c285d9-da93-4b7b-9d83-631dab16e238"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ '/files/audio/' + $('Split Beats').item.json.beat_key + '.wav' }}",
+        "dataPropertyName": "audio",
+        "options": {}
+      },
+      "name": "Guardar Audio",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        656,
+        880
+      ],
+      "id": "e97492cc-fe43-411e-a7c2-65240512f8c3"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "name": "Agrupar Beats",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        880
+      ],
+      "id": "3b44ddbd-5480-402f-9f63-2625d9ba94ba"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.REMOTION_URL || 'http://remotion:3000/render' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 1800000
+        }
+      },
+      "name": "Remotion Render",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        880
+      ],
+      "id": "61f26f8e-fe5b-4fc4-82a0-e8bc2dadac6b"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Beat con su audio guardado y su ilustración (si Flux respondió)\nconst beat = $('Split Beats').item.json;\nconst img = $json.result?.image;\nreturn { json: { ...beat, audio_path: `/files/audio/${beat.beat_key}.wav`, image: img ? `data:image/jpeg;base64,${img}` : '' } };"
+      },
+      "name": "Beat Listo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        880
+      ],
+      "id": "69a528fe-1311-4a44-9faa-f52d2eef2cb1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Un item por video, con el texto que Claude va a leer (corto = pocos tokens)\nconst g = $('Parse Guion').first().json;\nconst beats = $input.first().json.data;\nreturn g.videos.map((v, vi) => {\n  const bs = beats.filter(b => b.video_index === vi).sort((a, b) => a.beat_index - b.beat_index);\n  return { json: {\n    batch_id: g.batch_id, video_index: vi, title: v.title, caption: v.caption, hashtags: v.hashtags, beats: bs,\n    director_input: bs.map((b, i) => `${i + 1}. ${b.text} [clip sugerido: ${b.visual_query || '-'}]`).join('\\n'),\n  }};\n});"
+      },
+      "name": "Por Video",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        880
+      ],
+      "id": "acda45b1-fb3c-4f10-9598-8dcdd4a5f12a"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.ANTHROPIC_API_KEY }}"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.CLAUDE_MODEL || 'claude-opus-5-5', max_tokens: 4000, output_config: { effort: 'low', format: { type: 'json_schema', schema: {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"scenes\"], \"properties\": {\"scenes\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"type\", \"label\", \"big_text\", \"number\", \"emoji\", \"color\", \"broll_query\"], \"properties\": {\"type\": {\"type\": \"string\", \"enum\": [\"stock\", \"big_text\", \"question\", \"counter\", \"icon_grid\", \"traffic_light\", \"crowd\", \"walkers\", \"cta\"]}, \"label\": {\"type\": \"string\"}, \"big_text\": {\"type\": \"string\"}, \"number\": {\"type\": \"integer\"}, \"emoji\": {\"type\": \"string\"}, \"color\": {\"type\": \"string\", \"enum\": [\"yellow\", \"red\", \"green\", \"blue\", \"purple\", \"orange\"]}, \"broll_query\": {\"type\": \"string\"}}}}}} } }, system: \"Eres director de arte de videos verticales de TikTok. Para CADA beat numerado elige UNA escena:\\n- stock: clip REAL de video a pantalla completa. Úsalo cuando lo narrado se pueda filmar (personas, lugares, objetos, animales). broll_query = 1-3 palabras en inglés de algo concreto y filmable (puedes usar el clip sugerido). big_text opcional (1-2 palabras) o \\\"\\\".\\nO una escena animada:\\n- big_text: frase de impacto. big_text = 1-3 palabras; emoji opcional.\\n- question: misterio o pregunta. emoji grande (o vacío para \\\"?\\\"), big_text corto.\\n- counter: una cantidad. number = la cifra exacta mencionada; big_text = unidad corta; emoji opcional.\\n- icon_grid: una proporción (\\\"la mayoría\\\", \\\"8 de cada 10\\\"). number = cuántos de 20 llevan X; emoji = ícono del objeto.\\n- traffic_light: esperar, tiempo, turnos, semáforos.\\n- crowd: multitudes, muchas personas o cosas moviéndose. number = cifra si la hay, si no 0.\\n- walkers: personas caminando, movimiento, ciudad. big_text corto.\\n- cta: SOLO el último beat si pide seguir/comentar. big_text = 1-2 palabras; emoji.\\nReglas: devuelve exactamente un elemento por beat, en orden. Mezcla clips reales y animaciones: usa stock en al menos 2 beats si el tema se puede filmar; usa animación para cifras, proporciones y conceptos abstractos. broll_query = \\\"\\\" si la escena no es stock. No repitas la misma escena en beats seguidos. label = lugar o tema en 1-3 palabras, o \\\"\\\". Campos que no apliquen: \\\"\\\" o 0. color: yellow, red, green, blue, purple u orange.\", messages: [{ role: 'user', content: $json.director_input }] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Claude Director",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1552,
+        880
+      ],
+      "id": "8657d01a-08a3-4e19-b994-2485b1d17ae4",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Junta escenas de Claude + beats. Si Claude falla, usa escenas por defecto (el video sale igual).\nconst v = $('Por Video').item.json;\nlet scenes = [];\ntry {\n  const txt = ($json.content || []).find(c => c.type === 'text')?.text;\n  scenes = JSON.parse(txt).scenes || [];\n} catch (e) { /* sin escenas -> por defecto */ }\nconst fallback = (b, i, n) => i === n - 1\n  ? { type: 'cta', label: '', big_text: 'Sígueme', number: 0, emoji: '👆', color: 'yellow', broll_query: '' }\n  : { type: 'stock', label: '', big_text: i === 0 ? ((b.emphasis_words || [])[0] || '') : '', number: 0, emoji: '', color: 'yellow', broll_query: b.visual_query || '' };\nconst beats = v.beats.map((b, i) => ({\n  text: b.text, audio: b.audio_path, emphasis_words: b.emphasis_words || [], visual_query: b.visual_query, image: b.image || '',\n  scene: scenes[i] || fallback(b, i, v.beats.length),\n}));\nreturn { json: {\n  composition: 'MotionVideo',\n  output: `/files/out/${v.batch_id}_v${v.video_index}.mp4`,\n  props: { fps: 30, width: 1080, height: 1920, pad_seconds: 0.5, title: v.title, caption: v.caption, hashtags: v.hashtags, beats },\n  claude_usage: $json.usage || null,\n}};"
+      },
+      "name": "Render JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        880
+      ],
+      "id": "cc3f0033-dd8d-46c9-8c83-2ec44b14e4ae"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2bf47656d696e69",
+              "leftValue": "={{ $json.candidates?.[0]?.content?.parts?.[0]?.text ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "¿Gemini Falló?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        240
+      ],
+      "id": "845790e3-438f-4a7b-80fa-a22b5763852d",
+      "notesInFlow": true,
+      "notes": "Si Gemini devolvió texto → sigue normal. Si vino vacío o con error → Plan A (Groq)."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <TU_API_KEY>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model:'llama-3.3-70b-versatile', response_format:{type:'json_object'}, temperature:0.9, messages:[{role:'user', content: (() => { const p = $('Prompt Maestro').first().json; return p.prompt || p.prompt_maestro || p.text || JSON.stringify(p); })()}] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Plan A - Groq",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        816,
+        496
+      ],
+      "id": "99cfe2e9-d5a1-45cc-97f8-ee219f119fe6",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "notesInFlow": true,
+      "onError": "continueRegularOutput",
+      "notes": "Respaldo 1 (gratis): Groq llama-3.3-70b con el mismo Prompt Maestro. Si falla, no detiene el flujo."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2bf47726f712046",
+              "leftValue": "={{ $json.choices?.[0]?.message?.content ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "¿Groq Falló?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        368
+      ],
+      "id": "4ff2fd87-ee9f-4be6-92fc-c832104e4c08",
+      "notesInFlow": true,
+      "notes": "Si Groq devolvió texto → sigue. Si no → Plan B (Ollama local)."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:11434/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model:'llama3.2', stream:false, response_format:{type:'json_object'}, messages:[{role:'user', content: (() => { const p = $('Prompt Maestro').first().json; return p.prompt || p.prompt_maestro || p.text || JSON.stringify(p); })()}] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Plan B - Ollama Llama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        656
+      ],
+      "id": "1091b7e2-f78e-45c4-b62b-ec5b77242e8a",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "notesInFlow": true,
+      "onError": "continueRegularOutput",
+      "notes": "Respaldo 2 (local, gratis): Ollama llama3.2 con el mismo Prompt Maestro."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deja la respuesta con la forma de Gemini para que \"Parse Guion\" funcione sin cambios\nreturn $input.all().map(({ json: j }) => {\n  const text = j.candidates?.[0]?.content?.parts?.[0]?.text ?? j.choices?.[0]?.message?.content ?? '';\n  if (!text.trim()) throw new Error('Gemini, Groq y Ollama fallaron: no hay guion');\n  return { json: { candidates: [{ content: { parts: [{ text }] } }], fuente: j.candidates ? 'gemini' : j.model ?? 'respaldo' } };\n});"
+      },
+      "name": "Guion Seguro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        672
+      ],
+      "id": "4aaa2a24-57da-477e-b91a-a22c71e42103",
+      "notesInFlow": true,
+      "notes": "Une la respuesta que haya funcionado (Gemini, Groq u Ollama) en formato Gemini. Conéctalo a Parse Guion."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cloudflare.com/client/v4/accounts/<TU_CF_ACCOUNT_ID>/ai/run/@cf/black-forest-labs/flux-1-schnell",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <TU_CF_API_TOKEN>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ prompt: (() => { const b = $('Split Beats').item.json; return `${b.image_prompt || b.visual_query || b.text}, ${$('Prompt Maestro').first().json.image_style}`; })(), steps: 6 }) }}",
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 1500
+            }
+          }
+        }
+      },
+      "name": "Flux Ilustración",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        768,
+        1056
+      ],
+      "id": "f1a7c0de-0000-4b1d-9a11-f1a7f1a7f1a7",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "notesInFlow": true,
+      "notes": "Dibuja la ilustración de cada beat con Flux (Cloudflare, gratis ~170/día). Si falla, el beat sale con la escena animada normal."
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prompt Maestro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar a mano": {
+      "main": [
+        [
+          {
+            "node": "Prompt Maestro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt Maestro": {
+      "main": [
+        [
+          {
+            "node": "Gemini Genera Lote 5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Genera Lote 5": {
+      "main": [
+        [
+          {
+            "node": "¿Gemini Falló?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Guion": {
+      "main": [
+        [
+          {
+            "node": "Split Beats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Beats": {
+      "main": [
+        [
+          {
+            "node": "Kokoro TTS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kokoro TTS": {
+      "main": [
+        [
+          {
+            "node": "Guardar Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Audio": {
+      "main": [
+        [
+          {
+            "node": "Flux Ilustración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Beat Listo": {
+      "main": [
+        [
+          {
+            "node": "Agrupar Beats",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agrupar Beats": {
+      "main": [
+        [
+          {
+            "node": "Por Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Por Video": {
+      "main": [
+        [
+          {
+            "node": "Claude Director",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Director": {
+      "main": [
+        [
+          {
+            "node": "Render JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render JSON": {
+      "main": [
+        [
+          {
+            "node": "Remotion Render",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Gemini Falló?": {
+      "main": [
+        [
+          {
+            "node": "Plan A - Groq",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guion Seguro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan A - Groq": {
+      "main": [
+        [
+          {
+            "node": "¿Groq Falló?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Groq Falló?": {
+      "main": [
+        [
+          {
+            "node": "Plan B - Ollama Llama",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guion Seguro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan B - Ollama Llama": {
+      "main": [
+        [
+          {
+            "node": "Guion Seguro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guion Seguro": {
+      "main": [
+        [
+          {
+            "node": "Parse Guion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flux Ilustración": {
+      "main": [
+        [
+          {
+            "node": "Beat Listo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3afc6e1a-1049-406e-8fc6-d42339554b42",
+  "meta": {
+    "instanceId": "803f09b9d5d74c67eb97d41717246f0509b10ac1b0c4327d78205c844b2ebfc7"
+  },
+  "nodeGroups": [],
+  "id": "SnmO8d5IpD8VVEEC",
+  "tags": []
+}

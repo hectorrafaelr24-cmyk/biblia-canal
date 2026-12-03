@@ -1,0 +1,229 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2bf47656d696e69",
+              "leftValue": "={{ $json.candidates?.[0]?.content?.parts?.[0]?.text ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "¿Gemini Falló?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c2bf47656d696e692046616c6cc3b33f",
+      "notes": "Si Gemini devolvió texto → sigue normal. Si vino vacío o con error → Plan A (Groq).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer <TU_API_KEY_GROQ>"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model:'llama-3.3-70b-versatile', response_format:{type:'json_object'}, temperature:0.9, messages:[{role:'user', content: (() => { const p = $('Prompt Maestro').first().json; return p.prompt || p.prompt_maestro || p.text || JSON.stringify(p); })()}] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Plan A - Groq",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        -160
+      ],
+      "id": "506c616e2041202d2047726f71",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "notes": "Respaldo 1 (gratis): Groq llama-3.3-70b con el mismo Prompt Maestro. Si falla, no detiene el flujo.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c2bf47726f712046",
+              "leftValue": "={{ $json.choices?.[0]?.message?.content ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "name": "¿Groq Falló?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        -160
+      ],
+      "id": "c2bf47726f712046616c6cc3b33f",
+      "notes": "Si Groq devolvió texto → sigue. Si no → Plan B (Ollama local).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:11434/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model:'llama3.2', stream:false, response_format:{type:'json_object'}, messages:[{role:'user', content: (() => { const p = $('Prompt Maestro').first().json; return p.prompt || p.prompt_maestro || p.text || JSON.stringify(p); })()}] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "name": "Plan B - Ollama Llama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -320
+      ],
+      "id": "506c616e2042202d204f6c6c616d6120",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "notes": "Respaldo 2 (local, gratis): Ollama llama3.2 con el mismo Prompt Maestro.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deja la respuesta con la forma de Gemini para que \"Parse Guion\" funcione sin cambios\nreturn $input.all().map(({ json: j }) => {\n  const text = j.candidates?.[0]?.content?.parts?.[0]?.text ?? j.choices?.[0]?.message?.content ?? '';\n  if (!text.trim()) throw new Error('Gemini, Groq y Ollama fallaron: no hay guion');\n  return { json: { candidates: [{ content: { parts: [{ text }] } }], fuente: j.candidates ? 'gemini' : j.model ?? 'respaldo' } };\n});"
+      },
+      "name": "Guion Seguro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "id": "guionseguro0001",
+      "notes": "Une la respuesta que haya funcionado (Gemini, Groq u Ollama) en formato Gemini. Conéctalo a Parse Guion.",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "¿Gemini Falló?": {
+      "main": [
+        [
+          {
+            "node": "Plan A - Groq",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guion Seguro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan A - Groq": {
+      "main": [
+        [
+          {
+            "node": "¿Groq Falló?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Groq Falló?": {
+      "main": [
+        [
+          {
+            "node": "Plan B - Ollama Llama",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Guion Seguro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan B - Ollama Llama": {
+      "main": [
+        [
+          {
+            "node": "Guion Seguro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
