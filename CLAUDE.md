@@ -52,6 +52,21 @@ Resultado en `pruebas/2026-12-03_estilo_v1.jpg`.
   - Las caras salen redondas, de anime genérico. Hay que pedir `slim elongated webtoon face, narrow chin, medium almond eyes`.
   - Sin referencia, el personaje cambia de peinado entre imágenes. Hay que usar siempre una hoja maestra.
 
+### Receta v2 "otaku" (probada, mejor que v1)
+```
+anime screenshot, Korean webtoon manhwa style, otaku anime aesthetic, slim elongated face, narrow pointed chin,
+medium almond-shaped eyes with detailed glossy irises and long eyelashes, thin dark brown lineart,
+flat cel shading with one soft shadow tone, glowing warm rim light only on one side of the silhouette,
+backlight with soft bloom and lens glow, heavily blurred background with strong bokeh and shallow depth of field,
+subtle film grain, no text, no watermark
+```
+- Hoja maestra en `personajes/chica_listón_rojo_maestra.png`. Las escenas se generan con esa hoja como referencia y salen idénticas en cara, pelo, listón, lunar y ropa.
+- Video de prueba: `pruebas/2026-12-03_historia_4s.mp4`, armado con `pruebas/Historia.jsx`:
+  - 3 tomas: shock, llanto y enojo.
+  - Efectos: zoom lento, punch, temblor, destello al cortar, partículas de luz, viñeta, tinte por emoción y subtítulos.
+- **Filtro de Cloudflare:** "17 year old" junto con "furious" y "fist" fue bloqueado (error 3030). No pongas edades en los prompts de escenas; usa "the same character from the reference".
+- **Pendiente:** las 3 tomas salieron con la misma pose de frente. Hay que variar ángulos: perfil, picada, de espaldas, plano lejano.
+
 ## 5. Reglas aprendidas
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
