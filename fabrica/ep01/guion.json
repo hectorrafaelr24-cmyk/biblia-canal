@@ -1,0 +1,15 @@
+{
+  "titulo": "LA FOTO QUE ME ENVIÓ",
+  "parte": "Parte 1",
+  "voz": "celeste",
+  "beats": [
+    {"texto": "Mi novio me juró que estaba en casa de su mamá... pero su ubicación decía otra cosa.", "toma": "insert", "img": "cel_mapa", "enfasis": ["juró", "ubicación"]},
+    {"texto": "Esa noche no pude dormir.", "toma": "mood", "img": "base", "parpadeo": "ojos_w"},
+    {"texto": "Le escribí: ¿ya llegaste? Y me mandó una foto de su cuarto.", "toma": "talk", "img": "cu", "bocas": ["cu_boca", "cu_m3"], "parpadeo": "cu_ojos", "enfasis": ["foto"]},
+    {"texto": "Pero en esa foto había un detalle que él no vio.", "toma": "insert", "img": "foto_espejo", "enfasis": ["detalle"]},
+    {"texto": "En el espejo... se veía el reflejo de una chica.", "toma": "insert", "img": "foto_espejo", "zoom": "espejo", "enfasis": ["espejo", "chica"]},
+    {"texto": "¡Y traía puesta MI sudadera!", "toma": "react", "img": "shock", "color": "#ff4d4d", "enfasis": ["mi", "sudadera"]},
+    {"texto": "La misma que le había prestado a mi mejor amiga.", "toma": "mood", "img": "cu", "lagrima": "cu_llora", "enfasis": ["mejor", "amiga"]},
+    {"texto": "Lo que hice después... nadie se lo esperaba.", "toma": "talk", "img": "determinada", "bocas": [], "enfasis": ["nadie"]}
+  ]
+}
