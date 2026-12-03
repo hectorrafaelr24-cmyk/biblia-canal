@@ -126,6 +126,13 @@ Medido con ffmpeg, sin copiar nada del video.
 - **Reacción cómica exagerada:** ojos en blanco brillantes, venita de enojo, boca enorme, fondo con **rayos radiales** en tonos rosa o rojo, puños apretados. Dura 0.5–1 s y luego regresa a la toma normal.
 - **Estilos:** son distintos entre canales (uno más plano tipo webtoon, otro más "anime de tele"). Lo que se repite es la estructura (ritmo, gestos y reacciones), no un dibujo exacto.
 
+### Trucos para animar menos (observación del usuario, confirmada en los 2 videos)
+- Casi no se mueve el cuerpo. La animación es **la cara**: cambios de expresión, boca y parpadeo.
+- El que escucha sale **de espaldas o como silueta**, y así no necesita boca ni expresión.
+- Diálogos con **plano y contraplano reusando las mismas 2 imágenes**. Se corta entre caras en vez de animar cuerpos.
+- Movimiento "gratis": paneo o zoom lento de cámara sobre una imagen fija, y tomas de inserto (celular, objeto).
+- **Cálculo de imágenes:** con tomas de 2.6 s y reusando ángulos, un minuto pide unas **8–10 imágenes únicas** más sus variantes de boca y expresión. El límite gratis de Flux (~56 al día) da para **1–2 minutos de video al día**. Ese es el cuello de botella.
+
 ## 5. Reglas aprendidas
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
