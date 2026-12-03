@@ -118,6 +118,14 @@ Medido con ffmpeg, sin copiar nada del video.
   - Las variantes mueven un poco la cara y se ve como si la cabeza se moviera al hablar, igual que en el género. Para formato horizontal esto funciona mejor que los parches.
 - **Pendiente:** transcribir el audio (no hay Whisper instalado) para estudiar cómo cuentan la historia.
 
+## 4c. Segundo video del género (7.5 min, 1024×576 horizontal completo, 30 fps)
+- **Mismo ritmo que el primero:** una toma dura en promedio **2.6 s** (la mitad entre 1.5 y 3.8 s). Esto ya es regla: **tomas de unos 2.5–3 s y cortes de menos de 1 s en los picos.**
+- **Más quieto que el primero:** 48% de los cuadros son idénticos. Se puede animar barato y funciona igual.
+- **Gestos:** en 3 s de diálogo el personaje cambia **unas 5 poses de manos** (mano al pecho, palma arriba, mano extendida). Cada pose se queda 0.3–0.6 s. Esto es lo que más da sensación de "animado". Hay que pedir a Flux **3 a 5 poses de gesto** por toma de diálogo.
+- **Toma por encima del hombro** muy usada: el que escucha queda como silueta oscura y desenfocada en primer plano.
+- **Reacción cómica exagerada:** ojos en blanco brillantes, venita de enojo, boca enorme, fondo con **rayos radiales** en tonos rosa o rojo, puños apretados. Dura 0.5–1 s y luego regresa a la toma normal.
+- **Estilos:** son distintos entre canales (uno más plano tipo webtoon, otro más "anime de tele"). Lo que se repite es la estructura (ritmo, gestos y reacciones), no un dibujo exacto.
+
 ## 5. Reglas aprendidas
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
