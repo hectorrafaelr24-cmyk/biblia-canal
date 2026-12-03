@@ -1,0 +1,76 @@
+# Biblia del canal: historias animadas para TikTok
+
+Léela completa al empezar cada sesión. Aquí está todo lo aprendido. Cuando aprendas algo nuevo, escríbelo aquí y haz commit.
+
+## 1. Objetivo
+- Historias dramáticas en primera persona ("storytime"), en estilo webtoon/anime, contadas en partes. Lo que importa son las vistas.
+- Formato vertical 9:16, 1080×1920.
+- No copiamos personajes ni arte de otros canales, y tampoco los damos a Flux como referencia. Solo tomamos el estilo general del género.
+
+## 2. Quién hace qué
+| Pieza | Quién |
+|---|---|
+| Guion e historia | Gemini (n8n, "Prompt Maestro"); si falla, Groq y luego Ollama |
+| Dibujos | Flux 2 Klein 4B en Cloudflare Workers AI |
+| Voz | Kokoro TTS |
+| Animación y render | Remotion (`MotionVideo.jsx`). Claude solo anima y renderiza, sin gastar Pro en cada video |
+
+## 3. Flux 2 Klein 4B (Cloudflare)
+- Modelo: `@cf/black-forest-labs/flux-2-klein-4b`. Se llama con un POST multipart que lleva `prompt`, `width`, `height` e `input_image_0..3`. Acepta máximo **4 referencias**. Regresa `result.image` en base64.
+- Costo: una imagen de 768×1344 con 1 referencia gasta unas 178 neuronas. El límite gratis es de 10,000 neuronas al día (se reinicia a las 00:00 UTC), o sea unas 56 imágenes diarias.
+- La licencia comercial está **pendiente de confirmar** (términos de BFL).
+
+## 4. Estilo del género (estudio de `referencias`, 33 imágenes, 3 de diciembre de 2026)
+Lo que se repite en casi todas:
+1. **Línea:** delgada, café oscura o negra, de grosor parejo, sin sombreado con línea.
+2. **Color:** plano (cel shading), con 1 tono de sombra suave. La piel es durazno claro y no se usan texturas.
+3. **Rim light:** un **brillo crema o blanco en el borde de la silueta**, casi siempre en un solo lado (el de la luz). Es la marca más clara del estilo.
+4. **Luz:** cálida de atardecer o luz suave de interior, con resplandor (bloom) y un velo de grano ligero.
+5. **Fondo:** muy desenfocado, como foto o render con profundidad de campo. El personaje siempre está nítido. Lugares de vida diaria: escuela, cuarto, cocina, calle, ciudad y escenario.
+6. **Encuadre:** la mayoría de las tomas son close-up o plano medio (del pecho para arriba), en 3/4 y con el personaje algo descentrado. Las tomas de cuerpo completo son pocas. Hay escenas de 2 o 3 personajes para pleitos, parejas o amigas.
+7. **Caras:** webtoon estilizado, con rostro alargado y mentón fino. Los ojos son almendrados y medianos, no gigantes. La nariz es una línea mínima.
+8. **Expresiones exageradas:**
+   - Enojo: dientes apretados y cejas bajas.
+   - Pena: rubor con rayitas diagonales en las mejillas.
+   - Tristeza: mirada hacia abajo.
+   - Presumido: media sonrisa.
+   - Felicidad: ojos cerrados.
+9. **Personajes:** adolescentes o jóvenes, delgados y con ropa casual de moda. Cada uno tiene **un rasgo que lo identifica**: diadema, audífonos, lentes rojos, mechón de color, pasador o gorro. El pelo de color (azul, rojo, rosa o verde) se usa mucho.
+
+### Receta de prompt (probada, v1)
+```
+<encuadre>, <personaje con su rasgo identificador>, <emoción exagerada + gesto>, <lugar>.
+2D anime webtoon illustration, thin dark brown lineart, flat cel shading with one soft shadow tone,
+bright cream rim light glowing along the character silhouette, warm golden hour lighting with soft bloom,
+blurred painterly background with shallow depth of field, subtle film grain, slender young character, no text
+```
+Resultado en `pruebas/2026-12-03_estilo_v1.jpg`.
+- **Ya sale bien:** emociones fuertes (pena con rubor, enojo con dientes), luz cálida, colores planos, encuadres variados.
+- **Falta por corregir (v2):**
+  - El rim light sale como contorno blanco parejo, tipo sticker. Hay que pedirlo de un solo lado: `rim light only on one side`.
+  - El fondo sale demasiado nítido. Hay que pedir `heavily blurred background, strong bokeh`.
+  - Las caras salen redondas, de anime genérico. Hay que pedir `slim elongated webtoon face, narrow chin, medium almond eyes`.
+  - Sin referencia, el personaje cambia de peinado entre imágenes. Hay que usar siempre una hoja maestra.
+
+## 5. Reglas aprendidas
+- **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
+- **Las emociones se piden exageradas.** Las suaves no salen.
+- **Siempre se indica encuadre y pose.** Si no, se repite la pose de frente de la hoja maestra.
+- Descartado:
+  - Dibujar con código SVG: se ve amateur.
+  - La API de imágenes de Gemini: el plan gratis da 0.
+  - Abrir varias cuentas de Cloudflare: va contra sus términos.
+- **Para estudiar barato:**
+  - Fotos en hojas de contacto de 3×3 (unas 1,500 tokens por hoja).
+  - Clips en tiras de 4 a 6 cuadros.
+  - Una carpeta por sesión, en sesión nueva.
+
+## 6. Estado y próximos pasos
+- [x] Estudio de 33 imágenes y receta de prompt v1.
+- [ ] Faltan **clips de video** (2–5 s, .mp4, subidos sueltos, no en .rar): ritmo de cortes y movimiento.
+- [ ] Probar la receta v2 con las correcciones de arriba.
+- [ ] Hacer la hoja maestra de los personajes recurrentes con la receta v2.
+- [ ] Prueba animada en Remotion con esas imágenes.
+- [ ] Prompt Maestro de historias, y conectar Flux en n8n (`fabrica_tiktok_v2_ilustraciones.json` usa Flux 1 schnell: cambiarlo a klein).
+- [ ] Pendiente del usuario: en n8n, "Gemini Genera Lote 5" → Settings → On Error → Continue.
+- [ ] Confirmar la licencia de klein 4B.
