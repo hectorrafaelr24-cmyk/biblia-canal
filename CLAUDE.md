@@ -133,6 +133,16 @@ Medido con ffmpeg, sin copiar nada del video.
 - Movimiento "gratis": paneo o zoom lento de cámara sobre una imagen fija, y tomas de inserto (celular, objeto).
 - **Cálculo de imágenes:** con tomas de 2.6 s y reusando ángulos, un minuto pide unas **8–10 imágenes únicas** más sus variantes de boca y expresión. El límite gratis de Flux (~56 al día) da para **1–2 minutos de video al día**. Ese es el cuello de botella.
 
+### "La onda": escena emocional quieta (`pruebas/2026-12-03_la_onda_10s.mp4`, código en `pruebas/Historia5.jsx`)
+- **Receta:** 1 plano abierto, más un **close-up sacado con zoom de cámara (×2) sobre la misma imagen**. Flux no respetó "medium close-up" y volvió a dar plano abierto, pero el recorte sirve igual y ahorra imágenes.
+- **Vida sin moverse:**
+  - Respiración (escala ±0.3%) y parpadeo lento (5 cuadros).
+  - Boca suave cada 5 cuadros.
+  - **Lágrima por disolvencia** (variante "a single tear" que aparece en 25 cuadros).
+  - Luz de luna que pulsa, polvo flotando, aberración cromática (dos drop-shadow de color) y fundido a negro.
+- Si el fondo es una pared lisa, se pueden alternar variantes completas sin parches: los cambios casi no se notan.
+- Para que el personaje no se vea infantil, pide `adult proportions` / `young woman`.
+
 ## 5. Reglas aprendidas
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
