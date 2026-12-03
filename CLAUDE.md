@@ -87,6 +87,12 @@ no text, no watermark
 - **Filtro de Cloudflare (error 3030):** bloquea al azar palabras como "school", "mouth open", "gritted teeth", "furious" o edades. Si pasa, cambia la redacción, por ejemplo "lips apart", "upset and scowling" o "young woman".
 - **Pendiente:** la toma de enojo de perfil no salió (Flux repite la pose de la maestra). Los ángulos extremos todavía cuestan trabajo.
 
+### Personaje del usuario: chico de pelo verde (`personajes/chico_verde_ref.png`)
+- El usuario lo generó en horizontal. Para pasarlo a vertical se usa como referencia con el prompt `exact same art style, colors, lineart and lighting as the reference image`, y sale idéntico.
+- Prueba: `pruebas/2026-12-03_chico_azotea.mp4` (código en `pruebas/Historia3.jsx`). 3 tomas: habla en la azotea (boca y parpadeo con parches), revisa el celular con una sonrisa y se va de espaldas al atardecer con viento.
+- Flux sí da ángulos distintos (de espaldas, con el celular) cuando la referencia es la imagen original y no una hoja maestra de frente.
+- Con las variantes, Flux mueve un poco la cara completa. El parche de la boca va **chico** (elipse de unos 100×60 px) para que no se note una doble línea de mandíbula.
+
 ## 5. Reglas aprendidas
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
