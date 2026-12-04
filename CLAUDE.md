@@ -155,6 +155,7 @@ Medido con ffmpeg, sin copiar nada del video.
 - Pendiente: tiempos por palabra reales en n8n con Whisper de Cloudflare (`@cf/openai/whisper`) en vez de estimarlos; nodo de n8n que arme el JSON y llame a /render.
 
 ## 5. Reglas aprendidas
+- **No tocar la configuración de Claude Code del usuario** (settings, statusline, plugins): la está entrenando para los renders. En todo lo demás, ahorrar tokens del Pro.
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
 - **Siempre se indica encuadre y pose.** Si no, se repite la pose de frente de la hoja maestra.
