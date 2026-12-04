@@ -143,6 +143,17 @@ Medido con ffmpeg, sin copiar nada del video.
 - Si el fondo es una pared lisa, se pueden alternar variantes completas sin parches: los cambios casi no se notan.
 - Para que el personaje no se vea infantil, pide `adult proportions` / `young woman`.
 
+## 4d. Composición genérica "Storytime" (4 de diciembre de 2026)
+- Código: `fabrica/remotion/src/Storytime.jsx` (registrada en `Root.tsx`). Lee el JSON del episodio (`fabrica/ep01/props.json`) y arma todo solo.
+- Por beat: `toma` (talk/insert/mood/react), `img`, `bocas` [entreabierta, abierta], `parpadeo`, `lagrima`, `camara` {z:[ini,fin], ox, oy}, `color`, `enfasis`, `sfx`, `audio`, `dur`, `env` (volumen por cuadro), `palabras` [[palabra, segundo]].
+- Global: `titulo`, `parte`, `cara` [x%, y%] donde está la cara (para los close-ups), `musica`, `base` (solo para el servidor).
+- Qué hace solo: recorta silencios del audio, divide cada beat en tomas de ~2.8 s alternando close-up y plano medio de la misma imagen, react corta a 0.7 s de golpe, boca de 3 formas según el volumen (cada 2 cuadros), parpadeo, lágrima por disolvencia, subtítulos de 3 palabras estilo Zodiaco, whoosh en insert, golpe en react, música de fondo y tarjeta final "CONTINUARÁ… PARTE 2".
+- Render desde la PC (dentro de `fabrica/remotion`, tras `npm install`):
+  `npx remotion render Storytime C:\Users\hecto\OneDrive\Desktop\fabrica\videos\ep01.mp4 --props=..\ep01\props.json --public-dir=..\ep01`
+- Servidor para n8n (`server.mjs`): POST /render con `{"composition":"Storytime","output":"/files/videos/ep01.mp4","props":{...,"base":"/files/ep01"}}`. Si faltan `dur` o `env`, los calcula del .wav (comprobado: da la misma envolvente que la del ep01). Si faltan `palabras`, los subtítulos se reparten por largo de palabra.
+- Resultado: `fabrica/videos/ep01_la_foto_que_me_envio.mp4` (30 s, se renderiza en ~1.5 min).
+- Pendiente: tiempos por palabra reales en n8n con Whisper de Cloudflare (`@cf/openai/whisper`) en vez de estimarlos; nodo de n8n que arme el JSON y llame a /render.
+
 ## 5. Reglas aprendidas
 - **Cada personaje lleva su propia hoja maestra.** Con 2 personajes se mandan las 2 referencias. Si no, el segundo copia ropa y cara del primero.
 - **Las emociones se piden exageradas.** Las suaves no salen.
@@ -161,7 +172,9 @@ Medido con ffmpeg, sin copiar nada del video.
 - [ ] Faltan **clips de video** (2–5 s, .mp4, subidos sueltos, no en .rar): ritmo de cortes y movimiento.
 - [ ] Probar la receta v2 con las correcciones de arriba.
 - [ ] Hacer la hoja maestra de los personajes recurrentes con la receta v2.
-- [ ] Prueba animada en Remotion con esas imágenes.
+- [x] Prueba animada en Remotion con esas imágenes.
+- [x] Composición genérica Storytime y episodio 1 renderizado.
+- [ ] Conectar Storytime a n8n (Gemini → Flux → Kokoro → /render).
 - [ ] Prompt Maestro de historias, y conectar Flux en n8n (`fabrica_tiktok_v2_ilustraciones.json` usa Flux 1 schnell: cambiarlo a klein).
 - [ ] Pendiente del usuario: en n8n, "Gemini Genera Lote 5" → Settings → On Error → Continue.
 - [ ] Confirmar la licencia de klein 4B.
